@@ -88,8 +88,8 @@ function buildPlan() {
     // A — Squat & đẩy ngực
     plan.push({ type: 'A', week: wk, title: 'Squat & Đẩy ngực', tag: 'Nặng', blocks: [warm,
       { kind: 'strength', items: late
-        ? [S('back_squat', 4, '8-10', p(50), { rest: 120 }), S('bb_bench', 4, '8-10', p(45)), S('pullup', ladder[0], ladder[1], 0, { rest: 75, note: 'Hiệp ít rep, nghỉ đủ. Còn sức thêm 1–2 rep thì dừng' }), S('lateral_raise', 3, '12-15', 6, { unit: 'kg/tay', rest: 60 })]
-        : [S('back_squat', 4, '8-10', p(47.5), { rest: 120 }), S('db_bench', 4, '10-12', 16 + step * 2, { unit: 'kg/tay' }), S('pullup', ladder[0], ladder[1], 0, { rest: 75, note: 'Hiệp ít rep, nghỉ đủ. Còn sức thêm 1–2 rep thì dừng' }), S('lateral_raise', 3, '12-15', 5, { unit: 'kg/tay', rest: 60 })] },
+        ? [S('back_squat', 4, '8-10', p(57.5), { rest: 120 }), S('bb_bench', 4, '8-10', p(55)), S('pullup', ladder[0], ladder[1], 0, { rest: 75, note: 'Hiệp ít rep, nghỉ đủ. Còn sức thêm 1–2 rep thì dừng' }), S('lateral_raise', 3, '12-15', 6, { unit: 'kg/tay', rest: 60 })]
+        : [S('back_squat', 4, '8-10', p(55), { rest: 120 }), S('db_bench', 4, '10-12', 18 + step * 2, { unit: 'kg/tay' }), S('pullup', ladder[0], ladder[1], 0, { rest: 75, note: 'Hiệp ít rep, nghỉ đủ. Còn sức thêm 1–2 rep thì dừng' }), S('lateral_raise', 3, '12-15', 5, { unit: 'kg/tay', rest: 60 })] },
       { kind: 'wod', format: 'AMRAP', minutes: 12, desc: 'Làm nhiều vòng nhất trong 12 phút', items: odd
         ? [S('db_thruster', 0, 10, 10, { unit: 'kg/tay' }), S('inverted_row', 0, 10, 0), S('russian_twist', 0, '10/bên', 0)]
         : [S('db_push_press', 0, 10, 12, { unit: 'kg/tay' }), S('renegade', 0, '10 (5/tay)', 10, { unit: 'kg/tay' }), S('db_swing', 0, 10, 16)] },
@@ -99,8 +99,8 @@ function buildPlan() {
     // B — Deadlift & vai
     plan.push({ type: 'B', week: wk, title: 'Deadlift & Vai', tag: 'Nặng', blocks: [warm,
       { kind: 'strength', items: late
-        ? [S('sumo_dl', 4, '8', p(65), { rest: 150 }), S('push_press', 4, '8-10', p(32.5)), S('neg_pullup', neg[0], neg[1], 0, { rest: 90, note: 'Hạ chậm 4–5 giây mỗi rep' }), S('bench_dip', 3, '12', 0, { rest: 60 })]
-        : [S('deadlift', 4, '6-8', p(65), { rest: 150, note: 'Tạ nặng vừa, giữ lưng thẳng' }), S('arnold', 4, '10-12', 12, { unit: 'kg/tay' }), S('neg_pullup', neg[0], neg[1], 0, { rest: 90, note: 'Hạ chậm 4–5 giây mỗi rep' }), S('hip_thrust', 3, '10-12', p(50), { rest: 75 })] },
+        ? [S('sumo_dl', 4, '8', p(65), { rest: 150 }), S('push_press', 4, '8-10', p(37.5)), S('neg_pullup', neg[0], neg[1], 0, { rest: 90, note: 'Hạ chậm 4–5 giây mỗi rep' }), S('bench_dip', 3, '12', 0, { rest: 60 })]
+        : [S('deadlift', 4, '6-8', p(65), { rest: 150, note: 'Tạ nặng vừa, giữ lưng thẳng' }), S('arnold', 4, '10-12', 12, { unit: 'kg/tay' }), S('neg_pullup', neg[0], neg[1], 0, { rest: 90, note: 'Hạ chậm 4–5 giây mỗi rep' }), S('hip_thrust', 3, '10-12', p(60), { rest: 75 })] },
       { kind: 'wod', format: 'EMOM', minutes: 12, desc: 'Mỗi phút bắt đầu bài mới, thời gian còn lại trong phút là nghỉ',
         odd: S('burpee', 0, 8, 0), even: odd ? S('db_lunge', 0, '6/chân', 12, { unit: 'kg/tay' }) : S('goblet', 0, 10, 20) },
       { kind: 'cardio', ex: 'walk', minutes: 10, met: 6, desc: 'Đi bộ/chạy nhẹ, độ dốc 3–5%' }
@@ -109,9 +109,9 @@ function buildPlan() {
     // C — Front squat & đẩy dốc + WOD kiểm tra (giữ nguyên như tháng 1 để so thời gian)
     plan.push({ type: 'C', week: wk, title: 'Front Squat & Đẩy dốc', tag: 'Vừa', blocks: [warm,
       { kind: 'strength', items: [
-        S('front_squat', 4, '8-10', p(late ? 45 : 42.5), { rest: 120 }),
-        S('incline_db', 4, '10-12', late ? 18 : 16, { unit: 'kg/tay' }),
-        late ? S('rev_row', 4, '10-12', p(37.5), { note: 'Hạ chậm 3 giây' }) : S('bb_row', 4, '10-12', p(37.5), { note: 'Hạ chậm 3 giây' }),
+        S('front_squat', 4, '8-10', p(late ? 47.5 : 45), { rest: 120 }),
+        S('incline_db', 4, '10-12', late ? 20 : 18, { unit: 'kg/tay' }),
+        late ? S('rev_row', 4, '10-12', p(42.5), { note: 'Hạ chậm 3 giây' }) : S('bb_row', 4, '10-12', p(40), { note: 'Hạ chậm 3 giây' }),
         S('hammer_curl', 3, '10-12', 12, { unit: 'kg/tay', rest: 60 })] },
       { kind: 'wod', format: 'FORTIME', desc: '1 vòng, hoàn thành nhanh nhất có thể. Giống hệt tháng 1: so thời gian với tháng trước', items: [
         S('air_squat', 0, 50, 0), S('pushup', 0, 40, 0), S('db_deadlift', 0, 30, 12, { unit: 'kg/tay' }), S('knee_elbow', 0, 20, 0), S('burpee', 0, 10, 0)] },
@@ -121,8 +121,8 @@ function buildPlan() {
     // D — Chân sau & toàn thân bùng nổ
     plan.push({ type: 'D', week: wk, title: 'RDL & Toàn thân bùng nổ', tag: 'Vừa', blocks: [warm,
       { kind: 'strength', items: [
-        S('rdl', 4, '10', p(late ? 52.5 : 50), { rest: 120 }),
-        late ? S('bb_clean_press', 4, '8', p(30)) : S('bb_thruster', 4, '8', p(27.5)),
+        S('rdl', 4, '10', p(late ? 55 : 50), { rest: 120 }),
+        late ? S('bb_clean_press', 4, '8', p(32.5)) : S('bb_thruster', 4, '8', p(32.5)),
         S('chinup', ladder[0] - 1, ladder[1], 0, { rest: 75, note: 'Hiệp ít rep, không kiệt sức' }),
         S('split_squat', 3, '10/chân', late ? 12 : 10, { unit: 'kg/tay', rest: 75 })] },
       { kind: 'wod', format: 'AMRAP', minutes: 12, desc: 'Làm nhiều vòng nhất trong 12 phút', items: odd
