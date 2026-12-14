@@ -3,6 +3,7 @@
 const KEY = 'gymapp.v1';
 const DEF = () => ({ history: [], weights: [], sleep: [], food: {}, customFoods: [], lastW: {}, active: null, settings: { kg: 0, height: 0, born: 0, goalKg: 0, goalBf: 0 } });
 let st = load();
+if (st.active && !PLAN.some(s => s.id === st.active.sid)) st.active = null; // buổi dở dang của lịch cũ
 function load() { try { return Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return DEF(); } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast('Không lưu được dữ liệu'); } }
 
@@ -106,7 +107,7 @@ const inRange = (t, [s, e]) => t >= s.getTime() && t < e.getTime();
 
 function vHome() {
   const n = nextSession(), a = st.active;
-  const done = st.history.length, total = PLAN.length;
+  const ids = new Set(PLAN.map(s => s.id)), done = st.history.filter(h => ids.has(h.sid)).length, total = PLAN.length;
   const wk = st.history.filter(h => inRange(h.start, weekRange()));
   const wkMin = wk.reduce((x, h) => x + h.dur, 0), wkK = wk.reduce((x, h) => x + h.kcal, 0);
   const pct = Math.round(done / total * 100), C = 2 * Math.PI * 56;
@@ -115,13 +116,13 @@ function vHome() {
   if (s) {
     const steps = stepsOf(s).filter(x => x.kind === 'strength').slice(0, 3);
     hero = `<div class="hero">
-      <div class="row between"><span class="pill ${s.type}">Buổi ${s.no} · Tuần ${s.week}</span><span class="sm tag-${s.tag}">● ${s.tag}</span></div>
+      <div class="row between"><span class="pill ${s.type}">${PLAN_NAME} · Buổi ${s.no} · Tuần ${s.week}</span><span class="sm tag-${s.tag}">● ${s.tag}</span></div>
       <h1 style="font-size:26px;margin-top:12px">${esc(s.title)}</h1>
       <div class="imgs">${steps.map(x => `<img src="${img(x.ex)}" alt="">`).join('')}</div>
       <p class="mu sm">${steps.map(x => esc(x.label)).join(' · ')} + WOD + cardio</p>
       <a class="btn ${a ? 'lime' : ''}" style="margin-top:12px" href="#s/${s.id}">${a ? 'Tiếp tục buổi tập' : 'Bắt đầu tập'}</a>
     </div>`;
-  } else hero = `<div class="hero"><h1>Hoàn thành 20 buổi! 🎉</h1><p class="mu">Bạn đã xong lịch 1 tháng. Vào Cài đặt để bắt đầu vòng mới, rồi nhờ Claude lên lịch tháng 2.</p></div>`;
+  } else hero = `<div class="hero"><h1>Hoàn thành 20 buổi ${PLAN_NAME}! 🎉</h1><p class="mu">Sao lưu dữ liệu rồi nhờ Claude đánh giá và lên lịch tháng tiếp theo.</p></div>`;
   const lastSleep = [...st.sleep].sort((x, y) => x.date < y.date ? 1 : -1)[0];
   return `<div class="brand">G<b>Y</b>M</div>
   <p class="mu sm">${new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
@@ -134,7 +135,7 @@ function vHome() {
   </div>
   <div class="card row" style="gap:18px">
     <div class="ring"><svg width="130" height="130"><circle cx="65" cy="65" r="56" stroke="#2A2F3E" stroke-width="10" fill="none"/><circle cx="65" cy="65" r="56" stroke="#C9F26B" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - done / total)}"/></svg><div class="c"><div><b>${pct}%</b><span class="xs mu">${done}/${total} buổi</span></div></div></div>
-    <div style="flex:1"><h3>Tiến độ tháng</h3><p class="mu sm">${st.settings.goalKg ? `Mục tiêu: ~${st.settings.goalKg} kg${st.settings.goalBf ? ', ~' + st.settings.goalBf + '% mỡ' : ''}.` : '<a href="#settings" style="color:var(--ac)">Đặt mục tiêu →</a>'}<br>Cân nặng hiện tại: <b style="color:var(--tx)">${curKg()} kg</b></p>
+    <div style="flex:1"><h3>Tiến độ ${PLAN_NAME}</h3><p class="mu sm">${st.settings.goalKg ? `Mục tiêu: ~${st.settings.goalKg} kg${st.settings.goalBf ? ', ~' + st.settings.goalBf + '% mỡ' : ''}.` : '<a href="#settings" style="color:var(--ac)">Đặt mục tiêu →</a>'}<br>Cân nặng hiện tại: <b style="color:var(--tx)">${curKg()} kg</b></p>
     <p class="sm">Hôm nay đã ăn: <b>${Math.round(foodTot(dayFood(todayStr())).k)}</b> / ${targets().kcal} kcal</p>
     <p class="sm">${lastSleep ? `Ngủ gần nhất: <b>${lastSleep.hours.toFixed(1)} giờ</b>` : '<a href="#health" style="color:var(--ac)">Ghi giấc ngủ đêm qua →</a>'}</p></div>
   </div>`;
@@ -143,8 +144,8 @@ function vHome() {
 // ================= LỊCH TẬP =================
 function vPlan() {
   const d = doneIds(), n = nextSession();
-  let out = `<h1>Lịch tập</h1><p class="mu sm">20 buổi full body, xoay vòng A→E. Tập 4–5 buổi/tuần, không cố định ngày: hôm nào đi tập thì làm buổi tiếp theo.</p>
-  <div class="tip">Nặng = squat/deadlift nặng. Vừa = tạ vừa. Nhẹ = tập nhẹ và chạy dài. Tuần 2 và 4 tăng 2,5kg cho bài thanh đòn; tuần 3–4 đổi biến thể bài chính.</div>`;
+  let out = `<h1>Lịch tập · ${PLAN_NAME}</h1><p class="mu sm">20 buổi full body, xoay vòng A→E. Tập 4–5 buổi/tuần, không cố định ngày: hôm nào đi tập thì làm buổi tiếp theo.</p>
+  <div class="tip">Mới tháng này: bài phụ 10–12 rep, bài trong WOD 10 rep. Hít xà chia nhiều hiệp 2–3 rep + hít xà hạ chậm, buổi 20 kiểm tra số rep tối đa. Thêm 16 bài mới (Bulgarian split squat, hip thrust, Arnold press...). Tuần 2 và 4 tăng 2,5kg cho bài thanh đòn; tuần 3–4 đổi biến thể.</div>`;
   for (let w = 1; w <= 4; w++) {
     out += `<h2>Tuần ${w}</h2>`;
     PLAN.filter(s => s.week === w).forEach(s => {
@@ -327,9 +328,9 @@ function vStats() {
     <div class="stat"><div class="v">${(() => { const fd = days.map(x => foodTot(dayFood(ymd(x))).p).filter(Boolean); return fd.length ? Math.round(fd.reduce((a, b) => a + b, 0) / fd.length) + 'g' : '–'; })()}</div><div class="l">đạm TB/ngày (mục tiêu ${targets().pro}g)</div></div>
   </div>
   <h2>Bài kiểm tra WOD buổi C</h2>
-  <div class="card">${bench.length ? `<table class="t">${bench.map(x => `<tr><td>Buổi ${x.h.no} · ${new Date(x.h.start).toLocaleDateString('vi-VN')}</td><td>${esc(x.s.result)}</td></tr>`).join('')}</table><p class="xs mu">Thời gian càng ngắn là thể lực càng tốt.</p>` : '<p class="mu sm">Chưa có. Sau mỗi buổi C (50 squat, 40 hít đất...) thời gian sẽ hiện ở đây để so sánh.</p>'}</div>
+  <div class="card">${bench.length ? `<table class="t">${bench.map(x => `<tr><td>${esc(x.h.plan || 'Tháng 1')} · Buổi ${x.h.no} · ${new Date(x.h.start).toLocaleDateString('vi-VN')}</td><td>${esc(x.s.result)}</td></tr>`).join('')}</table><p class="xs mu">Thời gian càng ngắn là thể lực càng tốt.</p>` : '<p class="mu sm">Chưa có. Sau mỗi buổi C (50 squat, 40 hít đất...) thời gian sẽ hiện ở đây để so sánh.</p>'}</div>
   <h2>Lịch sử</h2>
-  <div class="card list">${st.history.length ? st.history.map((h, i) => [h, i]).reverse().map(([h, i]) => `<a class="it" href="#hist/${i}"><div class="check on">✓</div><div class="t"><div class="n">Buổi ${h.no} · ${esc(h.title)}</div><div class="d">${new Date(h.start).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${fmtMin(h.dur)} · ${Math.round(h.kcal)} kcal</div></div><span class="mu">›</span></a>`).join('') : '<p class="mu sm">Chưa có buổi tập nào.</p>'}</div>`;
+  <div class="card list">${st.history.length ? st.history.map((h, i) => [h, i]).reverse().map(([h, i]) => `<a class="it" href="#hist/${i}"><div class="check on">✓</div><div class="t"><div class="n">${esc(h.plan || 'Tháng 1')} · Buổi ${h.no} · ${esc(h.title)}</div><div class="d">${new Date(h.start).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${fmtMin(h.dur)} · ${Math.round(h.kcal)} kcal</div></div><span class="mu">›</span></a>`).join('') : '<p class="mu sm">Chưa có buổi tập nào.</p>'}</div>`;
 }
 
 // ================= SỨC KHỎE =================
@@ -506,10 +507,10 @@ function vSettings() {
     <p class="sm"><b>iPhone:</b> mở link bằng Safari → nút Chia sẻ (ô vuông có mũi tên) → <b>Thêm vào MH chính</b>. App sẽ mở toàn màn hình như app bình thường và chạy được khi không có mạng.</p>
     <p class="sm"><b>Mac:</b> mở link bằng Safari → menu Tệp → <b>Thêm vào Dock</b>.</p></div>
   <h2>Quy tắc lịch tập</h2>
-  <div class="card"><ul class="cues sm"><li>3 bài sức mạnh đầu mỗi buổi: đúng số hiệp × rep.</li><li>Các bài trong WOD: 5 rep mỗi bài.</li><li>WOD buổi C: giữ nguyên 1 vòng (50-40-30-20-10) để làm bài kiểm tra.</li><li>Pull-up / chin-up: 5 rep mỗi hiệp.</li><li>Làm đủ rep ở mức cao nhất của khoảng (ví dụ 8/8) với form chuẩn → lần sau tăng 2,5kg.</li><li>Calo là ước tính, có thể lệch 20–30%.</li></ul></div>
+  <div class="card"><ul class="cues sm"><li>Bài chính 8–10 rep, bài phụ 10–12 rep, bài trong WOD 10 rep.</li><li>WOD buổi C: giữ nguyên 1 vòng (50-40-30-20-10) để so thời gian với tháng trước.</li><li>Pull-up / chin-up: nhiều hiệp 2–3 rep, không tập tới kiệt sức; thêm hít xà hạ chậm 4–5 giây.</li><li>Làm 12/12 rep dễ dàng ở bài tạ đơn → lần sau tăng 2kg.</li><li>Làm đủ rep ở mức cao nhất của khoảng (ví dụ 8/8) với form chuẩn → lần sau tăng 2,5kg.</li><li>Calo là ước tính, có thể lệch 20–30%.</li></ul></div>
   <h2>Khác</h2>
   <div class="card"><button class="btn danger" data-act="restart">Bắt đầu lại vòng 20 buổi (giữ thống kê)</button><button class="btn danger" style="margin-top:10px" data-act="wipe">Xóa toàn bộ dữ liệu</button></div>
-  <p class="xs mu" style="text-align:center;margin-top:16px">Gym · phiên bản 1.5 · Hình minh họa: free-exercise-db và tài liệu của bạn</p>`;
+  <p class="xs mu" style="text-align:center;margin-top:16px">Gym · phiên bản 1.6 · Hình minh họa: free-exercise-db và tài liệu của bạn</p>`;
 }
 
 // ================= SỰ KIỆN =================
@@ -619,7 +620,7 @@ function finishSession() {
   const rec = done.map(x => { const ss = a.steps[x.key]; stepSec += ss.sec; const k = kcalOf(x.met, ss.sec); kcal += k;
     return { key: x.key, label: x.kind === 'wod' ? 'WOD ' + x.sub : x.label, sec: ss.sec, kcal: k, w: x.kind === 'strength' && x.item.w ? ss.w : undefined, sets: x.kind === 'strength' ? ss.sets.filter(Boolean).length : undefined, result: ss.result }; });
   kcal += kcalOf(3.5, Math.max(0, dur - stepSec)); // thời gian chuyển bài
-  st.history.push({ sid: s.id, no: s.no, type: s.type, week: s.week, title: s.title, start: a.start, end, dur, kcal, steps: rec });
+  st.history.push({ plan: PLAN_NAME, sid: s.id, no: s.no, type: s.type, week: s.week, title: s.title, start: a.start, end, dur, kcal, steps: rec });
   st.active = null; save(); keepAwake(false);
   go('#done/' + (st.history.length - 1));
   setTimeout(() => toast('🎉 Xong buổi ' + s.no + '! ' + Math.round(kcal) + ' kcal'), 300);
