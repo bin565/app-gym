@@ -4,6 +4,17 @@ const KEY = 'gymapp.v1';
 const DEF = () => ({ history: [], weights: [], sleep: [], food: {}, customFoods: [], lastW: {}, active: null, settings: { kg: 0, height: 0, born: 0, goalKg: 0, goalBf: 0 } });
 let st = load();
 if (st.active && !PLAN.some(s => s.id === st.active.sid)) st.active = null; // buổi dở dang của lịch cũ
+// Quên bấm kết thúc buổi: tổng thời gian tối đa = thời gian các phần + 30 phút chuyển bài
+const MAX_GAP = 30 * 60;
+function fixDur(h) {
+  const stepSec = (h.steps || []).reduce((x, y) => x + (y.sec || 0), 0);
+  if (!stepSec || h.dur <= stepSec + MAX_GAP) return false;
+  const stepK = h.steps.reduce((x, y) => x + (y.kcal || 0), 0), extra = h.kcal - stepK;
+  const gap = Math.min(MAX_GAP, Math.max(0, (h.dur - stepSec)));
+  h.kcal = stepK + Math.max(0, extra) * gap / Math.max(1, h.dur - stepSec);
+  h.dur = stepSec + gap; h.end = h.start + h.dur * 1000; h.fixed = true; return true;
+}
+if (st.history.map(fixDur).some(Boolean)) save();
 function load() { try { return Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return DEF(); } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast('Không lưu được dữ liệu'); } }
 
@@ -510,7 +521,7 @@ function vSettings() {
   <div class="card"><ul class="cues sm"><li>Bài chính 8–10 rep, bài phụ 10–12 rep, bài trong WOD 10 rep.</li><li>WOD buổi C: giữ nguyên 1 vòng (50-40-30-20-10) để so thời gian với tháng trước.</li><li>Pull-up / chin-up: nhiều hiệp 2–3 rep, không tập tới kiệt sức; thêm hít xà hạ chậm 4–5 giây.</li><li>Làm 12/12 rep dễ dàng ở bài tạ đơn → lần sau tăng 2kg.</li><li>Làm đủ rep ở mức cao nhất của khoảng (ví dụ 8/8) với form chuẩn → lần sau tăng 2,5kg.</li><li>Calo là ước tính, có thể lệch 20–30%.</li></ul></div>
   <h2>Khác</h2>
   <div class="card"><button class="btn danger" data-act="restart">Bắt đầu lại vòng 20 buổi (giữ thống kê)</button><button class="btn danger" style="margin-top:10px" data-act="wipe">Xóa toàn bộ dữ liệu</button></div>
-  <p class="xs mu" style="text-align:center;margin-top:16px">Gym · phiên bản 1.6 · Hình minh họa: free-exercise-db và tài liệu của bạn</p>`;
+  <p class="xs mu" style="text-align:center;margin-top:16px">Gym · phiên bản 1.6.1 · Hình minh họa: free-exercise-db và tài liệu của bạn</p>`;
 }
 
 // ================= SỰ KIỆN =================
@@ -614,11 +625,12 @@ function finishSession() {
   const a = st.active, s = findSession(a.sid), steps = stepsOf(s);
   const left = steps.filter(x => !(a.steps[x.key] && a.steps[x.key].done));
   if (left.length && !confirm(`Còn ${left.length} phần chưa xong. Vẫn kết thúc buổi tập?`)) return;
-  const end = Date.now(), dur = (end - a.start) / 1000;
+  const end = Date.now();
   const done = steps.filter(x => a.steps[x.key] && a.steps[x.key].done);
   let stepSec = 0, kcal = 0;
   const rec = done.map(x => { const ss = a.steps[x.key]; stepSec += ss.sec; const k = kcalOf(x.met, ss.sec); kcal += k;
     return { key: x.key, label: x.kind === 'wod' ? 'WOD ' + x.sub : x.label, sec: ss.sec, kcal: k, w: x.kind === 'strength' && x.item.w ? ss.w : undefined, sets: x.kind === 'strength' ? ss.sets.filter(Boolean).length : undefined, result: ss.result }; });
+  const dur = Math.min((end - a.start) / 1000, stepSec + MAX_GAP); // quên bấm kết thúc thì không tính quá giờ
   kcal += kcalOf(3.5, Math.max(0, dur - stepSec)); // thời gian chuyển bài
   st.history.push({ plan: PLAN_NAME, sid: s.id, no: s.no, type: s.type, week: s.week, title: s.title, start: a.start, end, dur, kcal, steps: rec });
   st.active = null; save(); keepAwake(false);
@@ -644,7 +656,7 @@ function importFile(f) {
   r.onload = () => {
     try {
       const j = JSON.parse(r.result); const d = j.data || j; if (!d.history) throw 0;
-      const hk = new Set(st.history.map(h => h.start)); d.history.forEach(h => { if (!hk.has(h.start)) st.history.push(h); }); st.history.sort((a, b) => a.start - b.start);
+      const hk = new Set(st.history.map(h => h.start)); d.history.forEach(h => { if (!hk.has(h.start)) { fixDur(h); st.history.push(h); } }); st.history.sort((a, b) => a.start - b.start);
       const mergeBy = (arr, inc) => { const m = Object.fromEntries(arr.map(x => [x.date, x])); (inc || []).forEach(x => m[x.date] = x); return Object.values(m); };
       st.sleep = mergeBy(st.sleep, d.sleep); st.weights = mergeBy(st.weights, d.weights);
       st.food = st.food || {}; Object.entries(d.food || {}).forEach(([k, v]) => { if (!st.food[k] || (v.items || []).length > st.food[k].items.length) st.food[k] = v; });
