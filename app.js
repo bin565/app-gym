@@ -156,7 +156,7 @@ function vHome() {
 function vPlan() {
   const d = doneIds(), n = nextSession();
   let out = `<h1>Lịch tập · ${PLAN_NAME}</h1><p class="mu sm">20 buổi full body, xoay vòng A→E. Tập 4–5 buổi/tuần, không cố định ngày: hôm nào đi tập thì làm buổi tiếp theo.</p>
-  <div class="tip">Mới tháng này: bài phụ 10–12 rep, bài trong WOD 10 rep. Hít xà chia nhiều hiệp 2–3 rep + hít xà hạ chậm, buổi 20 kiểm tra số rep tối đa. Thêm 16 bài mới (Bulgarian split squat, hip thrust, Arnold press...). Tuần 2 và 4 tăng 2,5kg cho bài thanh đòn; tuần 3–4 đổi biến thể.</div>`;
+  <div class="tip">Mỗi buổi 3 bài chính (như tháng 11) để kịp hồi phục khi tập 5 buổi/tuần: 8–12 rep, bài trong WOD 10 rep. Hít xà chỉ 2–3 rep mỗi hiệp, ít hiệp + hít xà hạ chậm, buổi 20 kiểm tra số rep tối đa. WOD rút còn 10 phút, có thêm bài mới (Arnold press, sumo deadlift, step-up...). Tuần 2 và 4 tăng 2,5kg cho bài thanh đòn; tuần 3–4 đổi biến thể.</div>`;
   for (let w = 1; w <= 4; w++) {
     out += `<h2>Tuần ${w}</h2>`;
     PLAN.filter(s => s.week === w).forEach(s => {
